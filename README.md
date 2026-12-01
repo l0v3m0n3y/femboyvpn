@@ -1,118 +1,45 @@
 # femboyvpn 🌐✨
 
-**femboyvpn** — это легковесный асинхронный Swift API-клиент для взаимодействия с сервисом `femboyvpn.connecto.lol`. Библиотека поддерживает полноценную работу с сессиями, авторизацией через Email и Telegram, управление тарифами, транзакциями и профилем пользователя.
-
-Полностью написана на Swift с использованием современного синтаксиса `async/await`. Автоматически управляет сессионными Cookies и заголовками `x-csrf-token`.
-
----
+**femboyvpn** — это легковесный асинхронный Swift API-клиент для взаимодействия с `femboyvpn.connecto.lol`, поддерживающий авторизацию (Email и Telegram), управление тарифами, биллингом и реферальной системой через `async/await`.
 
 ## ✨ Особенности
-- 🔐 Полный цикл авторизации (Email + Верификация / Telegram Auth).
-- 💸 **Монетизация из коробки:** регистрируйте пользователей с вашим реферальным кодом (`ref`) прямо из своего приложения и получайте процент с каждой их покупки.
-- 💳 Работа с биллингом: получение тарифов, расчёт стоимости подписки (`quotes`), создание платежей.
-- 👥 Поддержка реферальной системы и личного кабинета.
-- 🌐 Совместимость с **iOS**, **macOS** и **Linux** (благодаря адаптивному импорту `FoundationNetworking`).
-- 🔄 Автоматический менеджмент сессии (сохранение кук и токенов между запросами внутри инстанса класса).
+- Полный цикл авторизации (Email/верификация и Telegram Auth).
+- Встроенная реферальная программа с начислением 20% от оплат рефералов.
+- Управление подписками, тарифами и платежами.
+- Кроссплатформенность (iOS, macOS, Linux).
 
----
+## 💸 Партнёрская программа
+Передавайте реферальный код в параметр `ref` при регистрации через `getCode(email:password:ref:)` или `loginByTelegramLink(ref:)`:
+* **Другу:** +7 дней к первой покупке подписки.
+* **Вам:** 20% с денежной оплаты его подписок.
+* **Бонусы:** возможность перевода на основной баланс (без возможности возврата обратно).
+* **Статистика:** метод `getMyReferrals()`.
 
-## 💸 Монетизация и партнёрская программа
-
-Вы можете встроить `femboyvpn` в собственный продукт (VPN-клиент, Telegram-бота, утилиту или приложение) и зарабатывать на покупках ваших пользователей.
-
-При регистрации нового аккаунта достаточно передать ваш реферальный код в параметр `ref` метода `getCode(email:password:ref:)`. Все последующие оплаты приглашённого пользователя будут приносить вам реферальные отчисления, статистику по которым можно отслеживать через `getMyReferrals()`.
-
----
-
-## 📦 Установка
-
-### Swift Package Manager (SPM)
-
-Чтобы интегрировать библиотеку в свой проект, добавьте её как зависимость в ваш `Package.swift`:
-
+## 📦 Установка (Swift Package Manager)
 ```swift
 dependencies: [
     .package(url: "https://github.com/l0v3m0n3y/femboyvpn", branch: "main"),
 ]
 ```
 
-Или в Xcode: **File ➔ Add Packages...** и вставьте URL репозитория.
-
----
-
-## 🚀 Быстрый старт (Quick Start)
-
+## 🚀 Быстрый старт
 ```swift
 import Foundation
 import femboyvpn
 
 let femboy = femboyVpn()
 
-do {
-    // 1. Получаем актуальные публичные тарифы
-    let tariffs = try await femboy.getTarifs()
-    print("Доступные тарифы: \(tariffs)")
-    
-    // 2. Регистрируем пользователя по своей реферальной ссылке (опционально)
-    let codeResponse = try await femboy.getCode(
-        email: "newuser@example.com",
-        password: "securepassword",
-        ref: "YOUR_REF_CODE"
-    )
-    print("Код отправлен: \(codeResponse)")
-    
-    // 3. Авторизуемся в системе
-    let loginResponse = try await femboy.login(email: "user@example.com", password: "securepassword")
-    print("Вход выполнен успешно: \(loginResponse)")
-    
-    // 4. Запрашиваем информацию о текущем пользователе
-    let profile = try await femboy.getMe()
-    print("Ваш профиль: \(profile)")
-    
-} catch {
-    print("Произошла ошибка: \(error.localizedDescription)")
+Task {
+    do {
+        let tariffs = try await femboy.getTarifs()
+        let codeResponse = try await femboy.getCode(email: "user@example.com", password: "pwd", ref: "REF_CODE")
+        let tgAuth = try await femboy.loginByTelegramLink(ref: "REF_CODE")
+        let login = try await femboy.login(email: "user@example.com", password: "pwd")
+        let profile = try await femboy.getMe()
+    } catch {
+        print(error.localizedDescription)
+    }
 }
 ```
 
----
-
-## 🛠 Доступные методы API
-
-Класс `femboyVpn` предоставляет следующие публичные методы для работы:
-
-### Авторизация и профиль
-* `login(email:password:)` — вход по почте (автоматически сохраняет CSRF-токен).
-* `getCode(email:password:ref:)` — запрос кода подтверждения при регистрации. Передайте ваш реферальный код в `ref`, чтобы привязать нового пользователя к вашему аккаунту.
-* `register(email:code:)` — подтверждение регистрации кодом из письма.
-* `logout()` — завершение сессии с очисткой Cookies и токенов безопасности.
-* `getMe()` / `getAccountInfo()` / `getSessionInfo()` — получение детальных данных аккаунта и сессии.
-
-### Авторизация через Telegram
-* `loginByTelegramLink()` — инициация входа через Telegram.
-* `checkTelegramAuth(flow:)` — проверка статуса авторизации по идентификатору `flow`.
-* `finishTelegramAuth(flow:)` — завершение авторизации.
-
-### Подписки и платежи
-* `getTarifs()` — получение списка доступных тарифов сервиса.
-* `getQuoteForBuy(months:devices:)` — расчёт стоимости подписки на определённое количество месяцев и устройств.
-* `confirmBuy(quoteId:)` — подтверждение покупки на основании сформированного `quoteId`.
-* `startPayments(amount:method:)` — создание транзакции на оплату.
-* `getPaymentMethods()` — список доступных платёжных шлюзов.
-* `getTransactions()` — история операций кошелька.
-* `checkOperation(operationId:)` — проверка статуса выполнения операции.
-
-### Управление аккаунтом и сеть
-* `changePassword(password:)` — обновление текущего пароля.
-* `requestCodeForChangeEmail()` — запуск процедуры смены Email.
-* `confirmCodeForChangeEmail(id:code:)` — валидация кода для смены почты.
-* `changeEmail(id:email:)` — привязка нового адреса электронной почты.
-* `getMyReferrals()` — список приглашённых пользователей и статистика по реферальной программе.
-* `getNetworkStatus()` — получение актуального статуса сети и серверов сервиса.
-
----
-
-## 🤝 Вклад в развитие (Contributing)
-Пулл-реквесты приветствуются! Если вы нашли баг или хотите добавить типизированные модели данных (заменить `Any` на `Decodable` структуры для ответов сервера), пожалуйста, создайте Issue или Fork-версию репозитория и оформите PR.
-
-## 📄 Лицензия
-Проект распространяется под лицензией MIT.
+ Полный список методов API и подробную документацию можно найти в репозитории.
