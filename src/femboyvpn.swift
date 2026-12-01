@@ -188,8 +188,13 @@ public class femboyVpn {
         )
     }
     
-    public func loginByTelegramLink() async throws -> Any {
-        let body: [String: Any] = ["mode": "link"]
+    public func loginByTelegramLink(ref: String ="") async throws -> Any {
+        var body: [String: Any] = ["mode": "link"]
+
+        if !ref.isEmpty {
+            body["ref"] = ref
+        }
+        
         let bodyData = try JSONSerialization.data(withJSONObject: body, options: [])
         
         return try await fetchJSON(
