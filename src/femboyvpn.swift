@@ -78,7 +78,7 @@ public class femboyVpn {
     }
     
     public func getCode(email: String, password: String, ref: String = "") async throws -> Any {
-        let body: [String: Any] = ["email": email, "password": password]
+        var body: [String: Any] = ["email": email, "password": password]
         if !ref.isEmpty {
             body["ref"] = ref
         }
